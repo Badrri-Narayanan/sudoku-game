@@ -16,7 +16,6 @@
   --daily-hover: #6d28d9;
   --shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
   --radius: 12px;
-  --board-size: 480px;
 }
 
 :root[data-theme="dark"] {
@@ -43,12 +42,26 @@
   padding: 0;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 16px;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -59,6 +72,11 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -78,13 +96,34 @@ button {
   font-weight: 400;
 }
 
+/*
+ * --board is the largest square that fits the viewport alongside the rest of
+ * the stacked UI: roughly 290px of fixed-height rows, plus a number pad whose
+ * height is about 14% of the board width.
+ */
 .app {
-  width: 100%;
-  max-width: var(--board-size);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  --board: min(calc(100vw - 24px), calc((100vh - 290px) / 1.14), 680px);
+  width: var(--board);
+  min-width: 280px;
+  margin-block: auto;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-areas: "top" "controls" "hud" "board" "actions" "numpad";
+  gap: 10px;
 }
+
+@supports (height: 100dvh) {
+  .app {
+    --board: min(calc(100vw - 24px), calc((100dvh - 290px) / 1.14), 680px);
+  }
+}
+
+.topbar { grid-area: top; }
+.controls { grid-area: controls; }
+.hud { grid-area: hud; }
+.board-wrap { grid-area: board; }
+.actions { grid-area: actions; }
+.numpad { grid-area: numpad; }
 
 .topbar {
   display: flex;
@@ -374,7 +413,7 @@ select {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--accent-text);
-  font-size: 1.6rem;
+  font-size: clamp(1.2rem, calc(var(--board) / 17), 2.2rem);
   font-weight: 600;
   transition: transform 0.12s, background-color 0.2s, opacity 0.3s;
 }
@@ -423,6 +462,7 @@ select {
   margin: auto;
   width: min(92vw, 400px);
   max-height: 90vh;
+  max-height: 90dvh;
   padding: 24px;
   border: none;
   border-radius: 16px;
@@ -549,6 +589,10 @@ select {
 .unlocked li:nth-child(2) { animation-delay: 0.1s; }
 .unlocked li:nth-child(3) { animation-delay: 0.2s; }
 .unlocked li:nth-child(4) { animation-delay: 0.3s; }
+
+.table-scroll {
+  overflow-x: auto;
+}
 
 .stats-table {
   width: 100%;
@@ -677,7 +721,7 @@ kbd {
 .toast-stack {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -722,6 +766,220 @@ kbd {
 
 @keyframes toast-out {
   to { opacity: 0; transform: translateY(8px); }
+}
+
+.btn.install {
+  height: 38px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+}
+
+.steps {
+  margin: 12px 0 0 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.95rem;
+}
+
+.install-help {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+
+.install-help h3 {
+  margin-top: 0;
+}
+
+.install-help .btn {
+  margin-top: 10px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.setting-text {
+  font-weight: 600;
+}
+
+.setting-text small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.segmented button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Two-column layout for landscape tablets and desktops: board left, controls right. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .app {
+    --board: min(calc(100vh - 32px), calc(100vw - 440px), 760px);
+    width: auto;
+    grid-template-columns: var(--board) minmax(300px, 380px);
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "board ."
+      "board top"
+      "board controls"
+      "board hud"
+      "board actions"
+      "board numpad"
+      "board .";
+    column-gap: 28px;
+    row-gap: 12px;
+    align-items: start;
+  }
+
+  @supports (height: 100dvh) {
+    .app {
+      --board: min(calc(100dvh - 32px), calc(100vw - 440px), 760px);
+    }
+  }
+
+  .numpad {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .num {
+    aspect-ratio: auto;
+    height: clamp(48px, calc(var(--board) / 9), 84px);
+    font-size: 1.8rem;
+  }
+}
+
+/* Phones held sideways: tighten the side column so it fits the short screen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app {
+    gap: 6px;
+  }
+
+  .topbar h1 {
+    font-size: 1.2rem;
+  }
+
+  .hud {
+    padding: 4px 10px;
+  }
+
+  .action {
+    padding: 6px 0;
+  }
+
+  .action-label {
+    display: none;
+  }
+
+  .pill {
+    top: 0;
+    right: calc(50% - 26px);
+  }
+
+  .num {
+    height: clamp(36px, calc((100dvh - 250px) / 3), 60px);
+    font-size: 1.3rem;
+  }
+
+  .num .count {
+    bottom: 1px;
+  }
+}
+
+/* Touch screens: no keyboard shortcuts to show, and no sticky hover colours after a tap. */
+@media (hover: none) {
+  .keys-section {
+    display: none;
+  }
+
+  .btn:hover,
+  .icon-btn:hover,
+  .num:hover {
+    background: var(--surface);
+  }
+
+  .btn.primary:hover {
+    background: var(--accent);
+  }
+
+  .btn.daily:hover {
+    background: var(--daily);
+  }
+
+  .btn.install:hover {
+    background: var(--accent-soft);
+  }
+
+  .action:not([aria-pressed="true"]):hover {
+    background: transparent;
+    color: var(--muted);
+  }
 }
 
 @media (max-width: 420px) {

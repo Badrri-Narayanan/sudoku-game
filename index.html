@@ -2,24 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Classic Sudoku with notes, hints, a daily challenge, stats and achievements. Works offline." />
   <meta name="color-scheme" content="light dark" />
-  <title>Phaser Sudoku</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='72' font-size='64' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'>9</text></svg>" />
+  <meta name="theme-color" content="#f1f5f9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sudoku" />
+  <title>Sudoku</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <script
-    src="https://cdn.jsdelivr.net/npm/phaser@4.1.0/dist/phaser.min.js"
-    integrity="sha384-Mj4x8kzl7XdAbZjOibiWjB1Fo8TU3CnUXVhzeeU4ky1EsCAwgm6R0oIu1sqgSiyr"
-    crossorigin="anonymous"></script>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <h1>Sudoku</h1>
-      <nav class="icon-row" aria-label="Settings">
-        <button class="icon-btn" id="btn-theme" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
-        <button class="icon-btn" id="btn-sound" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <nav class="icon-row" aria-label="Menu">
+        <button class="btn install hidden" id="btn-install" title="Install the app">⬇ Install</button>
         <button class="icon-btn" id="btn-stats" title="Statistics" aria-label="Statistics">📊</button>
+        <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">⚙️</button>
         <button class="icon-btn" id="btn-help" title="How to play" aria-label="How to play">?</button>
       </nav>
     </header>
@@ -57,7 +61,7 @@
     </section>
 
     <div class="board-wrap">
-      <div id="game-container"></div>
+      <div id="game-container" role="application" aria-label="Sudoku board. Use the arrow keys to move and 1 to 9 to fill a cell."></div>
       <div class="overlay hidden" id="pause-overlay">
         <p class="overlay-title">Paused</p>
         <button class="btn primary" id="btn-resume">Resume</button>
@@ -65,14 +69,14 @@
     </div>
 
     <section class="actions">
-      <button class="action" id="btn-undo" title="Undo (U or Ctrl+Z)"><span class="action-icon">↶</span>Undo</button>
-      <button class="action" id="btn-erase" title="Erase (Backspace)"><span class="action-icon">⌫</span>Erase</button>
+      <button class="action" id="btn-undo" title="Undo (U or Ctrl+Z)"><span class="action-icon">↶</span><span class="action-label">Undo</span></button>
+      <button class="action" id="btn-erase" title="Erase (Backspace)"><span class="action-icon">⌫</span><span class="action-label">Erase</span></button>
       <button class="action" id="btn-notes" title="Notes mode (N)" aria-pressed="false">
-        <span class="action-icon">✎</span>Notes<span class="pill" id="notes-pill">OFF</span>
+        <span class="action-icon">✎</span><span class="action-label">Notes</span><span class="pill" id="notes-pill">OFF</span>
       </button>
-      <button class="action" id="btn-auto" title="Fill all notes with candidates (A)"><span class="action-icon">✨</span>Auto</button>
+      <button class="action" id="btn-auto" title="Fill all notes with candidates (A)"><span class="action-icon">✨</span><span class="action-label">Auto</span></button>
       <button class="action" id="btn-hint" title="Reveal a cell (H)">
-        <span class="action-icon">💡</span>Hint<span class="pill" id="hint-pill">3</span>
+        <span class="action-icon">💡</span><span class="action-label">Hint</span><span class="pill" id="hint-pill">3</span>
       </button>
     </section>
 
@@ -104,12 +108,14 @@
       <div><span class="stat-num" id="st-best-streak">0</span><span class="stat-label">Best streak</span></div>
       <div><span class="stat-num" id="st-daily-streak">0</span><span class="stat-label">Daily streak</span></div>
     </div>
-    <table class="stats-table">
-      <thead>
-        <tr><th></th><th>Played</th><th>Won</th><th>Win %</th><th>Best</th><th>Average</th></tr>
-      </thead>
-      <tbody id="st-table"></tbody>
-    </table>
+    <div class="table-scroll">
+      <table class="stats-table">
+        <thead>
+          <tr><th></th><th>Played</th><th>Won</th><th>Win %</th><th>Best</th><th>Average</th></tr>
+        </thead>
+        <tbody id="st-table"></tbody>
+      </table>
+    </div>
     <h3>Daily challenges · last 4 weeks</h3>
     <div class="calendar" id="st-calendar"></div>
     <h3>Achievements <span class="muted" id="st-ach-count"></span></h3>
@@ -120,45 +126,92 @@
     </div>
   </dialog>
 
+  <dialog id="settings-dialog" class="modal">
+    <h2>Settings</h2>
+    <div class="setting">
+      <span class="setting-text">Theme</span>
+      <div class="segmented" role="radiogroup" aria-label="Theme">
+        <button role="radio" data-theme-option="system">Auto</button>
+        <button role="radio" data-theme-option="light">Light</button>
+        <button role="radio" data-theme-option="dark">Dark</button>
+      </div>
+    </div>
+    <label class="setting">
+      <span class="setting-text">Sound effects<small>Each digit plays its own note</small></span>
+      <input type="checkbox" class="switch" data-setting="sound" />
+    </label>
+    <label class="setting" id="row-haptics">
+      <span class="setting-text">Vibration<small>Buzz on mistakes and wins</small></span>
+      <input type="checkbox" class="switch" data-setting="haptics" />
+    </label>
+    <label class="setting">
+      <span class="setting-text">Show timer<small>Time is still recorded for stats</small></span>
+      <input type="checkbox" class="switch" data-setting="showTimer" />
+    </label>
+    <label class="setting">
+      <span class="setting-text">Highlight row, column &amp; box</span>
+      <input type="checkbox" class="switch" data-setting="highlightPeers" />
+    </label>
+    <label class="setting">
+      <span class="setting-text">Highlight matching numbers</span>
+      <input type="checkbox" class="switch" data-setting="highlightSame" />
+    </label>
+    <div class="modal-actions">
+      <button class="btn primary" data-close>Done</button>
+    </div>
+  </dialog>
+
   <dialog id="help-dialog" class="modal">
-    <h2>How to play</h2>
+    <h2 id="help-title">How to play</h2>
     <p>Fill every row, column and 3×3 box with the digits 1–9. Each puzzle has exactly one solution.
       Three mistakes and the game is over.</p>
+    <ol class="steps">
+      <li><b>Tap a cell</b> on the board.</li>
+      <li><b>Tap a number</b> below to fill it in.</li>
+      <li>Turn on <b>Notes</b> to pencil in possibilities instead.</li>
+    </ol>
     <ul class="help-list">
-      <li><b>Notes</b> let you pencil in candidates. Placing a correct digit clears it from notes in the same row, column and box.</li>
       <li><b>Auto</b> fills every empty cell with its possible candidates.</li>
       <li><b>Hint</b> reveals the selected cell, or the easiest cell if none is selected. Three per game.</li>
       <li><b>Daily</b> is one Hard puzzle per day, the same for everyone. Keep your streak going!</li>
-      <li>Undo restores the board but never refunds a mistake.</li>
+      <li>Undo restores the board but never refunds a mistake. Your game is saved automatically.</li>
     </ul>
-    <h3>Keyboard</h3>
-    <dl class="keys">
-      <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Enter digit</dd>
-      <dt><kbd>Shift</kbd> + digit</dt><dd>Toggle a note</dd>
-      <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>Move</dd>
-      <dt><kbd>⌫</kbd> / <kbd>0</kbd></dt><dd>Erase</dd>
-      <dt><kbd>N</kbd></dt><dd>Notes mode</dd>
-      <dt><kbd>U</kbd> / <kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd>
-      <dt><kbd>H</kbd></dt><dd>Hint</dd>
-      <dt><kbd>A</kbd></dt><dd>Auto notes</dd>
-      <dt><kbd>Space</kbd></dt><dd>Pause</dd>
-      <dt><kbd>Esc</kbd></dt><dd>Deselect</dd>
-    </dl>
+    <div class="install-help hidden" id="install-help">
+      <h3>Install as an app</h3>
+      <p id="install-text"></p>
+      <button class="btn primary hidden" id="btn-install-help">⬇ Install Sudoku</button>
+    </div>
+    <div class="keys-section">
+      <h3>Keyboard</h3>
+      <dl class="keys">
+        <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Enter digit</dd>
+        <dt><kbd>Shift</kbd> + digit</dt><dd>Toggle a note</dd>
+        <dt><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></dt><dd>Move</dd>
+        <dt><kbd>⌫</kbd> / <kbd>0</kbd></dt><dd>Erase</dd>
+        <dt><kbd>N</kbd></dt><dd>Notes mode</dd>
+        <dt><kbd>U</kbd> / <kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo</dd>
+        <dt><kbd>H</kbd></dt><dd>Hint</dd>
+        <dt><kbd>A</kbd></dt><dd>Auto notes</dd>
+        <dt><kbd>Space</kbd></dt><dd>Pause</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Deselect</dd>
+      </dl>
+    </div>
     <div class="modal-actions">
-      <button class="btn primary" data-close>Got it</button>
+      <button class="btn primary" data-close id="help-close">Got it</button>
     </div>
   </dialog>
 
   <dialog id="confirm-dialog" class="modal small">
     <p id="confirm-message"></p>
     <div class="modal-actions">
-      <button class="btn" value="cancel" id="confirm-cancel">Cancel</button>
-      <button class="btn primary" value="ok" id="confirm-ok">Continue</button>
+      <button class="btn" id="confirm-cancel">Cancel</button>
+      <button class="btn primary" id="confirm-ok">Continue</button>
     </div>
   </dialog>
 
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
+  <script src="vendor/phaser-4.1.0.min.js"></script>
   <script src="js/sudoku.js"></script>
   <script src="js/game.js"></script>
   <script src="js/storage.js"></script>

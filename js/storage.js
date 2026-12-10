@@ -11,7 +11,15 @@
     stats: 'sudoku.stats.v1'
   };
 
-  const DEFAULT_SETTINGS = { sound: true, theme: null, autoClearNotes: true };
+  const DEFAULT_SETTINGS = {
+    theme: 'system',
+    sound: true,
+    haptics: true,
+    showTimer: true,
+    highlightPeers: true,
+    highlightSame: true,
+    seenWelcome: false
+  };
 
   const ACHIEVEMENTS = [
     { id: 'first-win', icon: '🌱', name: 'First Steps', desc: 'Solve your first puzzle' },
@@ -134,7 +142,11 @@
 
   const api = {
     ACHIEVEMENTS,
-    loadSettings: () => ({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) }),
+    loadSettings: () => {
+      const settings = { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
+      if (!['system', 'light', 'dark'].includes(settings.theme)) settings.theme = 'system';
+      return settings;
+    },
     saveSettings: (settings) => write(KEYS.settings, settings),
     loadGame: () => read(KEYS.save, null),
     saveGame: (data) => write(KEYS.save, data),
