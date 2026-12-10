@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Sudoku",
+  "short_name": "Sudoku",
+  "description": "Classic Sudoku with notes, hints, a daily challenge, stats and achievements. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#f1f5f9",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/narrow.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Playing on a phone" },
+    { "src": "screenshots/wide.png", "sizes": "2560x1600", "type": "image/png", "form_factor": "wide", "label": "Playing on a tablet or desktop" }
+  ],
+  "shortcuts": [
+    { "name": "Daily challenge", "short_name": "Daily", "url": "./?start=daily", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "New game", "short_name": "New", "url": "./?start=new", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

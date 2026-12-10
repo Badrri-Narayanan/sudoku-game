@@ -7,8 +7,11 @@
 
   const S = root.Sudoku;
 
-  const PAD = 15;
-  const CELL = 50;
+  // The canvas renders at 2-3x its CSS size so the board stays crisp when it
+  // is scaled up on tablets, desktops and high-density screens.
+  const U = (root.devicePixelRatio || 1) >= 2 ? 3 : 2;
+  const PAD = 15 * U;
+  const CELL = 50 * U;
   const BOARD = CELL * 9;
   const CANVAS = BOARD + PAD * 2;
 
@@ -77,7 +80,6 @@
     }
 
     create() {
-      const res = Math.min(root.devicePixelRatio || 1, 3);
       this.cells = [];
       this.flashes = [];
       this.values = [];
@@ -93,22 +95,20 @@
 
       this.grid = this.add.graphics();
 
-      this.outline = this.add.rectangle(0, 0, CELL - 3, CELL - 3).setVisible(false);
+      this.outline = this.add.rectangle(0, 0, CELL - 3 * U, CELL - 3 * U).setVisible(false);
 
       for (let i = 0; i < 81; i++) {
         const { x, y } = cellCenter(i);
-        this.values.push(this.add.text(x, y + 1, '', {
-          fontFamily: '"Inter", -apple-system, "Segoe UI", Roboto, sans-serif',
-          fontSize: '28px',
-          fontStyle: '600',
-          resolution: res
+        this.values.push(this.add.text(x, y + U, '', {
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          fontSize: `${28 * U}px`,
+          fontStyle: '600'
         }).setOrigin(0.5));
-        this.noteTexts.push(this.add.text(x, y + 1, '', {
+        this.noteTexts.push(this.add.text(x, y + U, '', {
           fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
-          fontSize: '12px',
+          fontSize: `${12 * U}px`,
           align: 'center',
-          lineSpacing: 1,
-          resolution: res
+          lineSpacing: U
         }).setOrigin(0.5));
       }
 
@@ -124,7 +124,7 @@
     applyTheme() {
       const t = this.theme;
       this.cameras.main.setBackgroundColor(t.background);
-      this.outline.setStrokeStyle(3, t.outline);
+      this.outline.setStrokeStyle(3 * U, t.outline);
       this.flashes.forEach((f) => f.setFillStyle(t.flash));
       this.drawGrid();
       this.render();
@@ -135,7 +135,7 @@
       const t = this.theme;
       g.clear();
       for (const major of [false, true]) {
-        g.lineStyle(major ? 3 : 1, major ? t.gridMajor : t.gridMinor, 1);
+        g.lineStyle((major ? 3 : 1) * U, major ? t.gridMajor : t.gridMinor, 1);
         for (let k = 0; k <= 9; k++) {
           if ((k % 3 === 0) !== major) continue;
           const o = PAD + k * CELL;
@@ -152,7 +152,8 @@
       const sel = this.app.selected;
       const paused = this.app.paused;
       const lost = game.status === 'lost';
-      const selValue = sel != null && game.isCorrect(sel) ? game.board[sel] : 0;
+      const { highlightPeers, highlightSame } = this.app.settings;
+      const selValue = highlightSame && sel != null && game.isCorrect(sel) ? game.board[sel] : 0;
 
       for (let i = 0; i < 81; i++) {
         const v = game.board[i];
@@ -161,7 +162,7 @@
           const peer = S.ROW_OF[i] === S.ROW_OF[sel] || S.COL_OF[i] === S.COL_OF[sel] || S.BOX_OF[i] === S.BOX_OF[sel];
           if (i === sel) fill = t.selected;
           else if (selValue && v === selValue && game.isCorrect(i)) fill = t.same;
-          else if (peer) fill = t.peer;
+          else if (peer && highlightPeers) fill = t.peer;
         }
         if (!paused && game.isWrong(i)) fill = t.error;
         this.cells[i].setFillStyle(fill);
@@ -211,7 +212,7 @@
       const text = this.values[i];
       this.tweens.killTweensOf(text);
       const { x, y } = cellCenter(i);
-      text.setPosition(x, y + 1).setScale(1).setAlpha(1).setAngle(0);
+      text.setPosition(x, y + U).setScale(1).setAlpha(1).setAngle(0);
       return text;
     }
 
@@ -251,7 +252,7 @@
       this.tweens.add({ targets: text, scale: 1, duration: 200, ease: 'Quad.Out' });
       this.tweens.add({
         targets: text,
-        x: x + 6,
+        x: x + 6 * U,
         duration: 45,
         yoyo: true,
         repeat: 3,
@@ -309,12 +310,12 @@
     confetti() {
       for (let k = 0; k < 140; k++) {
         const x = Phaser.Math.Between(0, CANVAS);
-        const piece = this.add.rectangle(x, -20, Phaser.Math.Between(6, 10), Phaser.Math.Between(10, 16),
+        const piece = this.add.rectangle(x, -20 * U, Phaser.Math.Between(6, 10) * U, Phaser.Math.Between(10, 16) * U,
           Phaser.Utils.Array.GetRandom(CONFETTI)).setAngle(Phaser.Math.Between(0, 360));
         this.tweens.add({
           targets: piece,
-          y: CANVAS + 30,
-          x: x + Phaser.Math.Between(-120, 120),
+          y: CANVAS + 30 * U,
+          x: x + Phaser.Math.Between(-120, 120) * U,
           angle: piece.angle + Phaser.Math.Between(-540, 540),
           duration: Phaser.Math.Between(1500, 2800),
           delay: Phaser.Math.Between(0, 600),

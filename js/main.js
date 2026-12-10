@@ -41,7 +41,10 @@
     init() {
       this.settings = Store.loadSettings();
       sfx.enabled = this.settings.sound;
-      this.applyTheme(this.settings.theme || (root.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      this.applyTheme();
+      root.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (this.settings.theme === 'system') this.applyTheme();
+      });
 
       const saved = Store.loadGame();
       let resumed = false;
@@ -59,6 +62,8 @@
       this.buildNumpad();
       this.bindDom();
       this.bindKeyboard();
+      this.bindSettings();
+      this.setupPwa();
       this.updateHud();
 
       const phaser = new Phaser.Game({
@@ -74,7 +79,18 @@
       this.lastTick = performance.now();
       setInterval(() => this.tick(), 250);
 
-      if (resumed) this.toast('Welcome back! Your game was restored.');
+      const start = new URLSearchParams(root.location.search).get('start');
+      if (start) root.history.replaceState(null, '', root.location.pathname);
+
+      if (!this.settings.seenWelcome) {
+        this.settings.seenWelcome = true;
+        this.saveSettings();
+        this.showHelp(true);
+      } else if (start === 'daily' || start === 'new') {
+        this.newGame({ daily: start === 'daily' });
+      } else if (resumed) {
+        this.toast('Welcome back! Your game was restored.');
+      }
     },
 
     onSceneReady(scene) {
@@ -92,7 +108,6 @@
       if (this.scene) this.scene.render();
       this.updateHud();
     },
-
 
     async newGame({ daily = false } = {}) {
       if (daily) {
@@ -132,9 +147,11 @@
 
       if (won) {
         sfx.win();
+        this.buzz([30, 60, 30, 60, 120]);
         this.animate('animateWin');
       } else {
         sfx.lose();
+        this.buzz(250);
         this.animate('animateLose');
       }
       if (unlocked.length) setTimeout(() => sfx.unlock(), 1600);
@@ -145,9 +162,9 @@
       const now = performance.now();
       const dt = now - this.lastTick;
       this.lastTick = now;
-      if (this.paused || !this.game.isPlaying || document.hidden) return;
+      if (this.paused || !this.game.isPlaying || document.hidden || document.querySelector('dialog[open]')) return;
       this.game.tick(dt);
-      $('hud-timer').textContent = formatTime(this.game.elapsedMs);
+      this.updateTimer();
       if (now - this.lastSave > 5000) this.saveNow();
     },
 
@@ -165,14 +182,13 @@
       this.render();
     },
 
-
     canAct() {
       return !this.paused && this.game.isPlaying;
     },
 
     select(i) {
       if (this.paused) return;
-      this.selected = this.selected === i ? null : i;
+      this.selected = i;
       sfx.select();
       this.render();
     },
@@ -189,7 +205,7 @@
     inputDigit(digit, asNote = this.notesMode) {
       if (!this.canAct()) return;
       if (this.selected == null) {
-        this.toast('Select a cell first');
+        this.toast('Tap a cell on the board first');
         return;
       }
       const i = this.selected;
@@ -212,6 +228,7 @@
       switch (r.type) {
         case 'mistake':
           sfx.mistake();
+          this.buzz([50, 40, 50]);
           this.render();
           this.animate('animateMistake', i);
           this.popHeart();
@@ -221,6 +238,7 @@
         case 'hint':
           if (r.type === 'hint') sfx.hint();
           else sfx.place(digit);
+          this.buzz(8);
           this.render();
           this.animate(r.type === 'hint' ? 'animateHint' : 'animatePlace', i);
           if (r.won) {
@@ -307,7 +325,6 @@
       this.updateHud();
     },
 
-
     buildNumpad() {
       const pad = $('numpad');
       for (let d = 1; d <= 9; d++) {
@@ -339,20 +356,9 @@
       $('btn-auto').addEventListener('click', () => this.autoNotes());
       $('btn-hint').addEventListener('click', () => this.hint());
 
-      $('btn-theme').addEventListener('click', () => {
-        this.applyTheme(this.theme === 'dark' ? 'light' : 'dark');
-        this.settings.theme = this.theme;
-        Store.saveSettings(this.settings);
-      });
-      $('btn-sound').addEventListener('click', () => {
-        this.settings.sound = !this.settings.sound;
-        sfx.enabled = this.settings.sound;
-        Store.saveSettings(this.settings);
-        this.updateHud();
-        if (sfx.enabled) sfx.place(5);
-      });
       $('btn-stats').addEventListener('click', () => this.showStats());
-      $('btn-help').addEventListener('click', () => this.openDialog('help-dialog'));
+      $('btn-settings').addEventListener('click', () => this.openSettings());
+      $('btn-help').addEventListener('click', () => this.showHelp(false));
 
       $('btn-end-new').addEventListener('click', () => {
         $('end-dialog').close();
@@ -433,11 +439,129 @@
       });
     },
 
-    applyTheme(name) {
+    applyTheme() {
+      const pref = this.settings.theme;
+      const prefersDark = root.matchMedia('(prefers-color-scheme: dark)').matches;
+      const name = pref === 'system' ? (prefersDark ? 'dark' : 'light') : pref;
       this.theme = name;
       document.documentElement.dataset.theme = name;
-      $('btn-theme').textContent = name === 'dark' ? '☀️' : '🌙';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', name === 'dark' ? '#020617' : '#f1f5f9');
       if (this.scene) this.scene.setTheme(name);
+    },
+
+    saveSettings() {
+      Store.saveSettings(this.settings);
+    },
+
+    bindSettings() {
+      if (!('vibrate' in navigator)) $('row-haptics').classList.add('hidden');
+
+      document.querySelectorAll('[data-setting]').forEach((input) => {
+        input.addEventListener('change', () => {
+          const key = input.dataset.setting;
+          this.settings[key] = input.checked;
+          this.saveSettings();
+          if (key === 'sound') {
+            sfx.enabled = input.checked;
+            if (input.checked) sfx.place(5);
+          }
+          if (key === 'haptics' && input.checked) this.buzz(30);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll('[data-theme-option]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.settings.theme = btn.dataset.themeOption;
+          this.saveSettings();
+          this.applyTheme();
+          this.syncSettingsUi();
+        });
+      });
+    },
+
+    syncSettingsUi() {
+      document.querySelectorAll('[data-setting]').forEach((input) => {
+        input.checked = Boolean(this.settings[input.dataset.setting]);
+      });
+      document.querySelectorAll('[data-theme-option]').forEach((btn) => {
+        btn.setAttribute('aria-checked', String(btn.dataset.themeOption === this.settings.theme));
+      });
+    },
+
+    openSettings() {
+      this.syncSettingsUi();
+      this.openDialog('settings-dialog');
+    },
+
+    buzz(pattern) {
+      if (this.settings.haptics && 'vibrate' in navigator) navigator.vibrate(pattern);
+    },
+
+    setupPwa() {
+      this.installPrompt = null;
+      this.isStandalone = root.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+      root.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        this.installPrompt = e;
+        $('btn-install').classList.remove('hidden');
+      });
+      root.addEventListener('appinstalled', () => {
+        this.installPrompt = null;
+        $('btn-install').classList.add('hidden');
+        this.toast('Installed! Open Sudoku from your home screen or app list.');
+      });
+      $('btn-install').addEventListener('click', () => this.install());
+      $('btn-install-help').addEventListener('click', () => this.install());
+
+      if ('serviceWorker' in navigator && root.location.protocol !== 'file:') {
+        const firstVisit = !navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          const worker = reg.installing;
+          if (!firstVisit || !worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'activated') this.toast('Ready to play offline ✈️');
+          });
+        }).catch(() => {});
+      }
+    },
+
+    async install() {
+      if (!this.installPrompt) return;
+      const prompt = this.installPrompt;
+      this.installPrompt = null;
+      $('btn-install').classList.add('hidden');
+      $('btn-install-help').classList.add('hidden');
+      prompt.prompt();
+      await prompt.userChoice;
+    },
+
+    installInstructions() {
+      if (this.isStandalone) return null;
+      if (this.installPrompt) return 'Install Sudoku for a full-screen game that works offline.';
+      const ua = navigator.userAgent;
+      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) return 'Tap the Share button in Safari, then “Add to Home Screen”. It works offline too.';
+      if (/Firefox/.test(ua) && !/Android/.test(ua)) {
+        return 'Firefox on desktop cannot install web apps, but you can bookmark this page. It works offline after your first visit.';
+      }
+      if (/Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua)) return 'In Safari, choose File → Add to Dock.';
+      return 'Use the install icon in your browser’s address bar, or “Install app” in its menu.';
+    },
+
+    showHelp(welcome) {
+      $('help-title').textContent = welcome ? 'Welcome to Sudoku 👋' : 'How to play';
+      $('help-close').textContent = welcome ? 'Let’s play' : 'Got it';
+      const text = this.installInstructions();
+      $('install-help').classList.toggle('hidden', !text);
+      if (text) $('install-text').textContent = text;
+      $('btn-install-help').classList.toggle('hidden', !this.installPrompt);
+      this.openDialog('help-dialog');
+    },
+
+    updateTimer() {
+      $('hud-timer').textContent = this.settings.showTimer ? formatTime(this.game.elapsedMs) : '––:––';
     },
 
     updateHud() {
@@ -445,7 +569,7 @@
       $('hud-mode').textContent = g.daily
         ? `Daily · ${prettyDate(g.dateKey)}`
         : DIFFICULTIES[g.difficulty].label;
-      $('hud-timer').textContent = formatTime(g.elapsedMs);
+      this.updateTimer();
 
       const hearts = $('hud-mistakes');
       if (hearts.children.length !== MAX_MISTAKES) {
@@ -466,8 +590,6 @@
       $('btn-erase').disabled = !g.isPlaying;
       $('btn-pause').disabled = !g.isPlaying;
       $('btn-notes').disabled = !g.isPlaying;
-
-      $('btn-sound').textContent = this.settings.sound ? '🔊' : '🔇';
 
       document.querySelectorAll('.num').forEach((btn) => {
         const left = g.remaining(Number(btn.dataset.digit));
