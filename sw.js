@@ -4,7 +4,7 @@
  * the cache is the fallback when offline. The vendored Phaser build has its
  * version in the filename, so it is served cache-first.
  */
-const CACHE = 'sudoku-v1';
+const CACHE = 'sudoku-v2';
 const NETWORK_TIMEOUT_MS = 3000;
 
 const APP_SHELL = [
