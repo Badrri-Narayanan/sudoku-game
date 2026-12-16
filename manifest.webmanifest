@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "sudoku-game",
   "name": "Sudoku",
   "short_name": "Sudoku",
   "description": "Classic Sudoku with notes, hints, a daily challenge, stats and achievements. Works offline.",
